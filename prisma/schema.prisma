@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Workspace {
+  id       String   @id
+  role     String   @default("Admin")
+  settings Json
+  created  DateTime @default(now())
+  parties  Party[]
+  stocks   Stock[]
+  audit    Audit[]
+  jobs     Job[]
+}
+
+model Party {
+  id        String    @id
+  space     String
+  workspace Workspace @relation(fields: [space], references: [id])
+  name      String
+  kind      String
+  info      Json
+  balance   Decimal   @db.Decimal(16, 2)
+  ceiling   Decimal   @db.Decimal(16, 2)
+  docs      Doc[]
+  entries   Entry[]
+
+  @@index([space])
+}
+
+model Stock {
+  id        String     @id
+  space     String
+  workspace Workspace  @relation(fields: [space], references: [id])
+  product   String
+  store     String
+  lot       String     @default("")
+  qty       Decimal    @db.Decimal(16, 3)
+  held      Decimal    @default(0) @db.Decimal(16, 3)
+  moves     Movement[]
+
+  @@unique([space, product, store, lot])
+}
+
+model Movement {
+  id      Int     @id @default(autoincrement())
+  stockId String
+  stock   Stock   @relation(fields: [stockId], references: [id])
+  ref     String
+  kind    String
+  qty     Decimal @db.Decimal(16, 3)
+  held    Decimal @db.Decimal(16, 3)
+  date    String
+
+  @@index([stockId])
+}
+
+model Doc {
+  id       String   @id
+  partyId  String
+  party    Party    @relation(fields: [partyId], references: [id])
+  kind     String
+  ref      String
+  date     String
+  status   String
+  data     Json
+  parentId String?
+  parent   Doc?     @relation("source", fields: [parentId], references: [id])
+  children Doc[]    @relation("source")
+  created  DateTime @default(now())
+
+  @@index([partyId])
+}
+
+model Entry {
+  id      Int     @id @default(autoincrement())
+  partyId String
+  party   Party   @relation(fields: [partyId], references: [id])
+  date    String
+  ref     String
+  kind    String
+  amount  Decimal @db.Decimal(16, 2)
+
+  @@index([partyId])
+}
+
+model Audit {
+  id        Int       @id @default(autoincrement())
+  space     String
+  workspace Workspace @relation(fields: [space], references: [id])
+  key       String
+  role      String
+  action    String
+  result    Json
+  created   DateTime  @default(now())
+
+  @@unique([space, key])
+}
+
+model Job {
+  id        String    @id
+  space     String
+  workspace Workspace @relation(fields: [space], references: [id])
+  ref       String
+  xml       String
+  status    String
+  detail    String    @default("")
+  attempts  Int       @default(0)
+  updated   DateTime  @updatedAt
+
+  @@unique([space, ref])
+}
