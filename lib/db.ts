@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../scripts/load-env.cjs";
 import { PrismaClient, Prisma } from "@prisma/client";
 import type { State } from "./model";
 const root = globalThis as typeof globalThis & { millDb?: PrismaClient };

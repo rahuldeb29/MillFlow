@@ -18,7 +18,9 @@ npm run dev
 
 Open [the landing page](http://localhost:3000), [Overview](http://localhost:3000/overview) or [the buyer portal](http://localhost:3000/mobile). Without Docker, set DATABASE_URL in .env to a dedicated empty PostgreSQL database. Run the same npm commands. Never copy a development .env over an existing database configuration.
 
-**This workstation** already has an independent PostgreSQL 18 cluster in the ignored .millpg folder, bound to 127.0.0.1 port 55439. Preserve its generated .env. After a reboot, from this folder run the following if PostgreSQL is stopped.
+**Neon and Vercel.** Set DATABASE_URL to the pooled Neon connection and DATABASE_URL_UNPOOLED to its direct connection for the same branch and database. The application and standalone ERP scripts use DATABASE_URL. The migration command uses DATABASE_URL_UNPOOLED when set and falls back to DATABASE_URL for local development. Environment variables supplied by Vercel take precedence over local files. For local overrides, use .env.local. Keep both values server-side.
+
+**Optional local PostgreSQL.** This workstation also has an independent PostgreSQL 18 cluster in the ignored .millpg folder, bound to 127.0.0.1 port 55439. The following commands are for a deliberately configured local database.
 
 ```powershell
 pg_ctl status -D .millpg
@@ -53,7 +55,7 @@ In another terminal run `node tests/browser.mjs` with Chrome installed. Run `nod
 
 ## Deploy a private demo on Vercel
 
-1. Provision a separate Neon or Supabase PostgreSQL database. Use a TLS connection URL. Set DATABASE_URL locally for migrations using a direct connection. Run npm ci and npm run db once per target database, and apply subsequent migrations before release.
+1. Provision a separate Neon or Supabase PostgreSQL database with TLS. Configure the pooled and direct URLs as described above. Run npm ci and npm run db once per target database, and apply subsequent migrations before release.
 2. Import the project as Next.js. Set Node 22, npm ci and npm run build. Configure DATABASE_URL for each environment using the provider's Prisma-compatible pooled URL with a small connection limit. Keep preview and production demo databases separate. Do not expose variables via NEXT_PUBLIC. The client initializes its own records on first visit.
 3. Use restricted preview access for the pitch. Keep connector and Meta variables unset. Exclude local files via .gitignore and .vercelignore. Smoke-test /overview, /mobile, reset and /concurrency on the deployed origin. A hosted deployment, domain and third-party services are outside the local setup.
 
